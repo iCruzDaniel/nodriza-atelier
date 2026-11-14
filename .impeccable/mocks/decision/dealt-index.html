@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nodriza Atelier — Índice de colección</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf8f5;color:#2a1e16;font:16px/1.5 Arial,sans-serif}
+.page{min-height:900px;max-width:1440px;margin:auto;padding:0 7vw 45px}
+header{height:90px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #d7c5b2}
+.brandline{display:flex;align-items:center;gap:12px;color:#4e382b}
+.mark{width:38px;height:38px;border-radius:12px;background:#4e382b;color:#f4f0eb;display:grid;place-items:center;font:700 19px Georgia,serif}
+.brand{font:700 19px Georgia,serif}
+.access{font-size:12px;color:#745139}
+main{display:grid;grid-template-columns:.8fr 1.2fr;gap:10vw;align-items:start;padding-top:95px}
+.intro{padding-top:16px}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#745139;font-weight:700}
+h1{font:500 47px/1.12 Georgia,serif;letter-spacing:-1.2px;margin:12px 0 14px}
+.intro p{max-width:35ch;color:#745139;margin:0}
+.flow{margin-top:48px;display:grid;gap:17px}
+.flow div{display:grid;grid-template-columns:25px 1fr;gap:10px;align-items:start}
+.flow b{font:500 16px Georgia,serif;color:#8f6747}
+.flow span{font-size:13px;color:#745139}
+.signin{max-width:520px;width:100%;padding:35px 38px 38px;background:#f4f0eb;border-radius:16px}
+.signin h2{font:500 30px Georgia,serif;margin:0 0 8px}
+.signin>p{color:#745139;margin:0 0 25px;font-size:14px}
+form{display:grid;gap:18px}
+label{display:grid;gap:7px;font-size:13px;font-weight:700;color:#4e382b}
+input{height:52px;border:1px solid #be9b7b;border-radius:10px;padding:0 15px;background:#fff;color:#2a1e16;font:16px Arial,sans-serif}
+button{height:54px;margin-top:4px;border:0;border-radius:10px;background:#4e382b;color:#fff;font-size:15px;font-weight:700}
+.privacy{margin:21px 0 0;color:#8f6747;font-size:12px}
+@media(max-width:760px){.page{min-height:100dvh;padding:0 24px 32px}header{height:74px}.access{display:none}main{grid-template-columns:1fr;gap:28px;padding-top:40px}.intro{padding-top:0}h1{font-size:39px}.flow{margin-top:24px;grid-template-columns:1fr 1fr;gap:12px}.signin{padding:28px 22px}}
+</style>
+</head>
+<body data-decision-page="af4b349f">
+<div class="page">
+<header><div class="brandline"><span class="mark">N</span><span class="brand">Nodriza Atelier</span></div><span class="access">Acceso privado · Administración</span></header>
+<main>
+<section class="intro">
+<div class="eyebrow">Un atelier en orden</div>
+<h1>La próxima puntada empieza con una buena historia.</h1>
+<p>Reúne las medidas, decisiones y fechas que dan forma a cada pedido.</p>
+<div class="flow"><div><b>01</b><span>Clientes y medidas</span></div><div><b>02</b><span>Pedidos y abonos</span></div><div><b>03</b><span>Entregas y finanzas</span></div></div>
+</section>
+<section class="signin">
+<h2>Iniciar sesión</h2>
+<p>Ingresa para abrir el espacio de trabajo.</p>
+<form>
+<label for="user">Usuario<input id="user" name="username" autocomplete="username" placeholder="admin"></label>
+<label for="pass">Contraseña<input id="pass" name="password" type="password" autocomplete="current-password" placeholder="••••••••••••"></label>
+<button type="button">Ingresar al taller</button>
+</form>
+<div class="privacy">Solo personal autorizado puede acceder.</div>
+</section>
+</main>
+</div>
+</body>
+</html>

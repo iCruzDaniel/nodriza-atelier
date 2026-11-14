@@ -1,0 +1,34 @@
+services:
+  # Turso / LibSQL Database container
+  turso:
+    image: ghcr.io/tursodatabase/libsql-server:latest
+    container_name: nodriza-turso
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - SQLD_NODE=standalone
+      - SQLD_HTTP_LISTEN_ADDR=0.0.0.0:8080
+    volumes:
+      - turso_data:/var/lib/sqld
+
+  # Monolithic Next.js application
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nodriza-monolith
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      TURSO_DATABASE_URL: http://turso:8080
+      NODE_ENV: production
+      AUTH_SECRET: ${AUTH_SECRET:?Define AUTH_SECRET en el entorno o en .env}
+      ADMIN_PASSWORD_HASH: "${ADMIN_PASSWORD_HASH:?Define ADMIN_PASSWORD_HASH en el entorno o en .env}"
+    depends_on:
+      - turso
+
+volumes:
+  turso_data:
+    driver: local
