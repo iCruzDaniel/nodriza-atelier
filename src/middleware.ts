@@ -154,9 +154,36 @@ async function authorizeRequest(
     const origin = request.headers.get("origin");
     const csrfCookie = request.cookies.get(CSRF_COOKIE_NAME)?.value;
     const csrfHeader = request.headers.get("x-csrf-token");
+    const forwardedHost = [
+      request.headers.get("x-forwarded-host"),
+      request.headers.get("x-original-host"),
+    ]
+      .filter((value): value is string => Boolean(value))
+      .flatMap((value) => value!.split(","))
+      .map((value) => value.trim())
+      .find(Boolean);
+    const host = forwardedHost || request.headers.get("host");
+    const forwardedProtocol = request.headers
+      .get("x-forwarded-proto")
+      ?.split(",")[0]
+      .trim();
+    let isSameOrigin = false;
+    if (origin && host) {
+      try {
+        const originUrl = new URL(origin);
+        isSameOrigin =
+          ["http:", "https:"].includes(originUrl.protocol) &&
+          ((originUrl.host === host &&
+            (!forwardedProtocol ||
+              originUrl.protocol ===
+                `${forwardedProtocol.replace(/:$/, "")}:`)) ||
+            request.headers.get("sec-fetch-site") === "same-origin");
+      } catch {
+        isSameOrigin = false;
+      }
+    }
     if (
-      !origin ||
-      origin !== request.nextUrl.origin ||
+      !isSameOrigin ||
       request.headers.get("sec-fetch-site") === "cross-site" ||
       !csrfCookie ||
       csrfHeader !== csrfCookie

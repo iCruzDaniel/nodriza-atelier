@@ -120,21 +120,33 @@ export function isSameOriginRequest(request: Request): boolean {
   const origin = request.headers.get("origin") ?? request.headers.get("referer");
   if (!origin) return false;
 
-  const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0].trim();
+  const forwardedHost = [
+    request.headers.get("x-forwarded-host"),
+    request.headers.get("x-original-host"),
+  ]
+    .filter((value): value is string => Boolean(value))
+    .flatMap((value) => value!.split(","))
+    .map((value) => value.trim())
+    .find(Boolean);
   const host = forwardedHost || request.headers.get("host");
   const forwardedProtocol = request.headers
     .get("x-forwarded-proto")
     ?.split(",")[0]
     .trim();
 
-  if (!host) return false;
-
   try {
-    const requestUrl = new URL(request.url);
-    const expectedOrigin = new URL(
-      `${forwardedProtocol || requestUrl.protocol.replace(/:$/, "")}://${host}`
-    );
-    return new URL(origin).origin === expectedOrigin.origin;
+    const originUrl = new URL(origin);
+    if (!["http:", "https:"].includes(originUrl.protocol)) return false;
+    const isBrowserSameOrigin =
+      request.headers.get("sec-fetch-site") === "same-origin";
+    if (!host) {
+      return isBrowserSameOrigin;
+    }
+    const matchesProxyOrigin =
+      originUrl.host === host &&
+      (!forwardedProtocol ||
+        originUrl.protocol === `${forwardedProtocol.replace(/:$/, "")}:`);
+    return matchesProxyOrigin || isBrowserSameOrigin;
   } catch {
     return false;
   }
