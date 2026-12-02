@@ -92,7 +92,7 @@ export default function ClientesPage() {
 
       <div className="px-3.5 sm:px-6 lg:px-8 py-3 sm:py-5 max-w-7xl mx-auto space-y-3.5 sm:space-y-4">
         {/* 2. LAYER 2: Sticky Search Bar (Sticky directly below Topbar) */}
-        <div className="sticky top-[52px] sm:top-[60px] z-20 bg-white/95 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-atelier-200/90 shadow-xs transition-all duration-300">
+        <div className="sticky top-[4.5625rem] sm:top-[5.0625rem] z-20 bg-white/95 backdrop-blur-md p-2.5 sm:p-3 rounded-2xl border border-atelier-200/90 shadow-xs transition-all duration-300">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-3">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-atelier-400 absolute left-3.5 top-1/2 -translate-y-1/2" />

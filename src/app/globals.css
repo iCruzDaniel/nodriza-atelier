@@ -34,6 +34,16 @@
   display: none;
 }
 
+.client-card {
+  container-type: inline-size;
+}
+
+@container (max-width: 22rem) {
+  .client-card__notes {
+    display: none;
+  }
+}
+
 /* Custom subtle scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
