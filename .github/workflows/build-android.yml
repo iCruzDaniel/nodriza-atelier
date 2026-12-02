@@ -2,12 +2,17 @@ name: Compilar APK Android
 
 on:
   workflow_dispatch:
+    inputs:
+      api_url:
+        description: "Origen HTTPS público del servidor Next.js"
+        required: true
+        type: string
 
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      VITE_API_URL: ${{ vars.VITE_API_URL }}
+      VITE_API_URL: ${{ inputs.api_url }}
 
     steps:
       - uses: actions/checkout@v5

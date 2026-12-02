@@ -131,9 +131,8 @@ La app Android empaqueta las pantallas del panel para que puedan abrirse sin con
 
 También puedes compilar sin instalar Android Studio ni el SDK de Android en tu equipo:
 
-1. En GitHub, abre **Settings → Secrets and variables → Actions → Variables** y crea `VITE_API_URL` con el origen HTTPS público del servidor, por ejemplo `https://atelier.example.com`. Esta URL se incluye en el APK y no es un secreto.
-2. Abre **Actions → Compilar APK Android → Run workflow**.
-3. Al terminar el workflow, descarga el artefacto `nodriza-apk`. Contiene `app-debug.apk`, una compilación de prueba que se puede instalar en Android.
+1. Abre **Actions → Compilar APK Android → Run workflow** y proporciona el origen HTTPS público del servidor Next.js, por ejemplo `https://atelier.example.com`. Esta URL se incluye en el APK y no es un secreto.
+2. Al terminar el workflow, descarga el artefacto `nodriza-apk`. Contiene `app-debug.apk`, una compilación de prueba que se puede instalar en Android.
 
 El workflow usa un runner de GitHub con Android SDK y genera un APK debug; para publicar en una tienda se debe configurar una compilación release firmada.
 
