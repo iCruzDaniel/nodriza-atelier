@@ -403,6 +403,7 @@ export async function getClienteById(id: string): Promise<Cliente | null> {
 }
 
 export async function createCliente(data: {
+  id?: string;
   nombre: string;
   telefono: string;
   email?: string;
@@ -412,12 +413,13 @@ export async function createCliente(data: {
 }): Promise<Cliente> {
   await initDb();
   const db = getDb();
-  const id = `cli_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  const id =
+    data.id || `cli_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
   const created_at = new Date().toISOString();
   const medidas_json = JSON.stringify(data.medidas || {});
 
   await db.execute({
-    sql: `INSERT INTO clientes (id, nombre, telefono, email, direccion, notas, medidas_json, created_at)
+    sql: `INSERT OR IGNORE INTO clientes (id, nombre, telefono, email, direccion, notas, medidas_json, created_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [
       id,
@@ -431,6 +433,8 @@ export async function createCliente(data: {
     ],
   });
 
+  const saved = await getClienteById(id);
+  if (saved) return saved;
   return {
     id,
     nombre: data.nombre,
@@ -593,6 +597,7 @@ export async function getPedidoById(id: string): Promise<Pedido | null> {
 }
 
 export async function createPedido(data: {
+  id?: string;
   cliente_id: string;
   titulo: string;
   descripcion: string;
@@ -604,7 +609,8 @@ export async function createPedido(data: {
 }): Promise<Pedido> {
   await initDb();
   const db = getDb();
-  const id = `ped_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+  const id =
+    data.id || `ped_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
   const created_at = new Date().toISOString();
   const fecha_pedido = data.fecha_pedido || new Date().toISOString().split("T")[0];
   const estado = data.estado || "pendiente";
@@ -625,8 +631,8 @@ export async function createPedido(data: {
 
   const transaction = await db.transaction("write");
   try {
-    await transaction.execute({
-      sql: `INSERT INTO pedidos (id, cliente_id, titulo, descripcion, estado, precio_total, anticipo, saldo_pendiente, fecha_pedido, fecha_entrega, created_at)
+    const orderResult = await transaction.execute({
+      sql: `INSERT OR IGNORE INTO pedidos (id, cliente_id, titulo, descripcion, estado, precio_total, anticipo, saldo_pendiente, fecha_pedido, fecha_entrega, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       args: [
         id,
@@ -642,7 +648,13 @@ export async function createPedido(data: {
         created_at,
       ],
     });
-    if (anticipo > 0) {
+    if (orderResult.rowsAffected === 0) {
+      await transaction.commit();
+      const existing = await getPedidoById(id);
+      if (!existing) throw new Error("No se pudo recuperar el pedido existente.");
+      return existing;
+    }
+    if (orderResult.rowsAffected > 0 && anticipo > 0) {
       await transaction.execute({
         sql: `INSERT INTO movimientos_financieros
           (id, tipo, categoria, concepto, monto, fecha, pedido_id, pedido_titulo, created_at)
@@ -772,7 +784,7 @@ export async function getResumenFinanciero(): Promise<ResumenFinanciero> {
 
 export async function registerOrderPayment(
   pedidoId: string,
-  data: { monto: number; fecha: string; concepto?: string }
+  data: { id?: string; monto: number; fecha: string; concepto?: string }
 ): Promise<Pedido | null> {
   await initDb();
   const db = getDb();
@@ -789,6 +801,21 @@ export async function registerOrderPayment(
     }
 
     const order = orderResult.rows[0];
+    const movementId =
+      data.id || `abo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    if (data.id) {
+      const existingPayment = await transaction.execute({
+        sql: `SELECT pedido_id FROM movimientos_financieros WHERE id = ?`,
+        args: [movementId],
+      });
+      if (existingPayment.rows.length) {
+        if (String(existingPayment.rows[0].pedido_id) !== pedidoId) {
+          throw new DataValidationError("El identificador del abono ya está en uso.");
+        }
+        await transaction.commit();
+        return getPedidoById(pedidoId);
+      }
+    }
     const paymentsResult = await transaction.execute({
       sql: `SELECT COALESCE(SUM(monto), ?) as total
         FROM movimientos_financieros
@@ -805,7 +832,6 @@ export async function registerOrderPayment(
     }
 
     const createdAt = new Date().toISOString();
-    const movementId = `abo_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const newPaid = roundMoney(currentPaid + amount);
     await transaction.execute({
       sql: `INSERT INTO movimientos_financieros
@@ -878,6 +904,7 @@ function mapMovimiento(row: Record<string, unknown>): MovimientoFinanciero {
 }
 
 export async function createEgreso(data: {
+  id?: string;
   categoria: CategoriaEgreso;
   concepto: string;
   monto: number;
@@ -886,7 +913,8 @@ export async function createEgreso(data: {
   await initDb();
   const db = getDb();
   const movement: MovimientoFinanciero = {
-    id: `egr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    id:
+      data.id || `egr_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     tipo: "egreso",
     categoria: data.categoria,
     concepto: data.concepto.trim(),
@@ -897,7 +925,7 @@ export async function createEgreso(data: {
     created_at: new Date().toISOString(),
   };
   await db.execute({
-    sql: `INSERT INTO movimientos_financieros
+    sql: `INSERT OR IGNORE INTO movimientos_financieros
       (id, tipo, categoria, concepto, monto, fecha, created_at)
       VALUES (?, 'egreso', ?, ?, ?, ?, ?)`,
     args: [
@@ -909,7 +937,11 @@ export async function createEgreso(data: {
       movement.created_at,
     ],
   });
-  return movement;
+  const saved = await db.execute({
+    sql: `SELECT * FROM movimientos_financieros WHERE id = ?`,
+    args: [movement.id],
+  });
+  return saved.rows[0] ? mapMovimiento(saved.rows[0]) : movement;
 }
 
 export async function getConfiguracionAvisos(): Promise<ConfiguracionAvisos> {

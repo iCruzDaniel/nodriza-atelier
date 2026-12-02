@@ -26,6 +26,7 @@ services:
       NODE_ENV: production
       AUTH_SECRET: ${AUTH_SECRET:?Define AUTH_SECRET en el entorno o en .env}
       ADMIN_PASSWORD_HASH: "${ADMIN_PASSWORD_HASH:?Define ADMIN_PASSWORD_HASH en el entorno o en .env}"
+      MOBILE_APP_ORIGINS: ${MOBILE_APP_ORIGINS:-https://localhost}
     depends_on:
       - turso
 

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Nodriza Atelier</string>
+    <string name="title_activity_main">Nodriza Atelier</string>
+    <string name="package_name">com.nodriza.atelier</string>
+    <string name="custom_url_scheme">com.nodriza.atelier</string>
+</resources>

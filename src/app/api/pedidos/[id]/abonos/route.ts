@@ -5,6 +5,7 @@ import {
   getPaymentsForOrder,
   registerOrderPayment,
 } from "@/lib/db";
+import { getOptionalRequestId } from "@/lib/request-id";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -26,6 +27,10 @@ export async function POST(req: Request, { params }: RouteContext) {
   try {
     const { id } = await params;
     const body = await req.json();
+    const paymentId = getOptionalRequestId(body.id);
+    if (paymentId === null) {
+      return NextResponse.json({ error: "El identificador del abono no es válido." }, { status: 400 });
+    }
     const amount = Number(body.monto);
     const date = String(body.fecha || new Date().toISOString().slice(0, 10));
     if (!Number.isFinite(amount) || amount <= 0 || !isDateOnly(date)) {
@@ -36,6 +41,7 @@ export async function POST(req: Request, { params }: RouteContext) {
     }
 
     const pedido = await registerOrderPayment(id, {
+      id: paymentId,
       monto: amount,
       fecha: date,
       concepto: typeof body.concepto === "string" ? body.concepto : undefined,

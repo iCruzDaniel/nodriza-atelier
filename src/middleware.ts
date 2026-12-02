@@ -63,17 +63,69 @@ function isApiRequest(request: NextRequest): boolean {
   return request.nextUrl.pathname.startsWith("/api/");
 }
 
+function getAllowedMobileOrigin(request: NextRequest): string | null {
+  const origin = request.headers.get("origin");
+  if (!origin) return null;
+  const allowedOrigins = (process.env.MOBILE_APP_ORIGINS ?? "")
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+  return allowedOrigins.includes(origin) ? origin : null;
+}
+
+function addMobileCorsHeaders(
+  response: NextResponse,
+  origin: string | null
+): NextResponse {
+  if (!origin) return response;
+  response.headers.set("Access-Control-Allow-Origin", origin);
+  response.headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+  response.headers.set(
+    "Access-Control-Allow-Headers",
+    "Authorization, Content-Type, X-CSRF-Token"
+  );
+  response.headers.set("Access-Control-Max-Age", "600");
+  response.headers.append("Vary", "Origin");
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
+  const mobileOrigin = isApiRequest(request)
+    ? getAllowedMobileOrigin(request)
+    : null;
+
+  if (isApiRequest(request) && request.method === "OPTIONS") {
+    if (!mobileOrigin) {
+      return NextResponse.json({ error: "Origen no permitido" }, { status: 403 });
+    }
+    return addMobileCorsHeaders(new NextResponse(null, { status: 204 }), mobileOrigin);
+  }
+
+  const response = await authorizeRequest(request, mobileOrigin);
+  return addMobileCorsHeaders(response, mobileOrigin);
+}
+
+async function authorizeRequest(
+  request: NextRequest,
+  mobileOrigin: string | null
+): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
   if (
     pathname === "/api/auth/login" ||
+    pathname === "/api/auth/mobile" ||
     pathname === "/api/auth/logout"
   ) {
     return NextResponse.next();
   }
 
   const session = request.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const isAuthenticated = await hasValidSession(session);
+  const authorization = request.headers.get("authorization");
+  const bearerToken = authorization?.match(/^Bearer ([^\s]+)$/i)?.[1];
+  const mobileAuthenticated =
+    Boolean(mobileOrigin && bearerToken) &&
+    (await hasValidSession(bearerToken));
+  const isAuthenticated =
+    (await hasValidSession(session)) || mobileAuthenticated;
 
   if (pathname === "/login") {
     return isAuthenticated
@@ -96,6 +148,7 @@ export async function middleware(request: NextRequest) {
 
   if (
     isApiRequest(request) &&
+    !mobileAuthenticated &&
     !["GET", "HEAD", "OPTIONS"].includes(request.method)
   ) {
     const origin = request.headers.get("origin");

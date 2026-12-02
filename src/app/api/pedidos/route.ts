@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { DataValidationError, getPedidos, createPedido } from "@/lib/db";
+import { getOptionalRequestId } from "@/lib/request-id";
 
 export async function GET(req: Request) {
   try {
@@ -25,6 +26,10 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    const id = getOptionalRequestId(body.id);
+    if (id === null) {
+      return NextResponse.json({ error: "El identificador no es válido." }, { status: 400 });
+    }
     const precioTotal = Number(body.precio_total) || 0;
     const anticipo = Number(body.anticipo) || 0;
     if (
@@ -39,7 +44,7 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    const nuevo = await createPedido(body);
+    const nuevo = await createPedido({ ...body, id });
     return NextResponse.json(nuevo, { status: 201 });
   } catch (error: any) {
     if (error instanceof DataValidationError) {

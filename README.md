@@ -109,6 +109,26 @@ Si prefieres ejecutarlo localmente sin Docker:
    ```
    *(La base de datos se creará automáticamente en `./data/atelier.db` con datos iniciales de ejemplo listos para usar)*.
 
+### Aplicación Android con Capacitor
+
+La app Android empaqueta las pantallas del panel para que puedan abrirse sin conexión. Tras iniciar sesión una primera vez, conserva respuestas en SQLite cifrado y encola altas, ediciones y eliminaciones pendientes. Al recuperar internet, sincroniza contra las APIs autenticadas de Next.js, que siguen siendo el único acceso a Turso. Si el mismo cliente o pedido cambió en el servidor, la app pausa ese cambio y permite elegir qué versión conservar.
+
+1. Despliega el servidor Next.js con HTTPS y configura `MOBILE_APP_ORIGINS=https://localhost` en el servidor (es el origen local predeterminado de Capacitor para Android). No pongas credenciales de Turso en la app.
+2. Antes de compilar, define `VITE_API_URL` con el origen público de ese servidor, por ejemplo `https://atelier.example.com`. Esta URL se incluye en el APK; no es un secreto.
+3. Genera el cliente y añade Android una sola vez:
+   ```bash
+   pnpm mobile:build
+   pnpm exec cap add android
+   ```
+4. Copia los cambios y abre el proyecto en Android Studio:
+   ```bash
+   pnpm mobile:sync
+   pnpm exec cap open android
+   ```
+5. Compila/ejecuta desde Android Studio con JDK 21. La primera autenticación y la sincronización requieren conexión; después la interfaz y los datos ya descargados quedan disponibles offline.
+
+La base local usa SQLCipher y su clave se guarda mediante el almacenamiento seguro de Android. El token de sesión también se guarda en el almacenamiento seguro del dispositivo. Los identificadores generados en el móvil se conservan al sincronizar para evitar duplicar altas o cobros si se pierde la respuesta de red. SQLCipher puede implicar requisitos de clasificación/exportación criptográfica al distribuir la app; revísalos antes de publicar el APK.
+
 ### Configurar acceso de administración
 
 El panel requiere una cuenta privada `admin`; no hay registro público. Antes de iniciar la aplicación, configura los secretos en `.env` (no compartas ni subas ese archivo al repositorio):
@@ -140,6 +160,9 @@ En Docker Compose define `AUTH_SECRET` y `ADMIN_PASSWORD_HASH` en el entorno o e
 nodriza-panel/
 ├── Dockerfile                   # Construcción multi-stage standalone
 ├── docker-compose.yml           # Monolito Next.js + Turso Database
+├── capacitor.config.ts          # Configuración Android/Capacitor
+├── vite.mobile.config.mts       # Cliente estático empaquetado para Android
+├── android/                     # Proyecto nativo Gradle de Capacitor
 ├── package.json
 ├── pnpm-lock.yaml
 ├── tailwind.config.ts           # Paleta de colores cálida atelier
@@ -176,7 +199,8 @@ nodriza-panel/
 │   │   ├── db.ts                # Conexión Turso LibSQL, migraciones y seed
 │   │   ├── types.ts             # Tipos TypeScript
 │   │   └── utils.ts             # Formateo de moneda, fecha y badges
-│   └── middleware.ts            # Protección de vistas y APIs
+│   ├── middleware.ts            # Protección de vistas y APIs
+│   └── mobile/                  # SQLite cifrado, caché offline y sincronización
 ├── scripts/
 │   └── generate-admin-password-hash.mjs # Alta segura del hash de admin
 ```

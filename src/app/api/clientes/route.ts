@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getClientes, createCliente } from "@/lib/db";
+import { getOptionalRequestId } from "@/lib/request-id";
 
 export async function GET() {
   try {
@@ -23,7 +24,11 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    const nuevo = await createCliente(body);
+    const id = getOptionalRequestId(body.id);
+    if (id === null) {
+      return NextResponse.json({ error: "El identificador no es válido." }, { status: 400 });
+    }
+    const nuevo = await createCliente({ ...body, id });
     return NextResponse.json(nuevo, { status: 201 });
   } catch (error: any) {
     console.error("Error in POST /api/clientes:", error);

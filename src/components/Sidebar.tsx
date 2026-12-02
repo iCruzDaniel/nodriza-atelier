@@ -14,6 +14,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { Capacitor } from "@capacitor/core";
 import { useSidebar } from "@/context/SidebarContext";
 import { getCsrfToken } from "@/lib/csrf";
 
@@ -31,7 +32,12 @@ export function Sidebar() {
         headers: { "X-CSRF-Token": getCsrfToken() },
       });
       if (!response.ok) throw new Error("No se pudo cerrar la sesión.");
-      window.location.assign("/login");
+      if (Capacitor.isNativePlatform()) {
+        window.history.replaceState(null, "", "/login");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      } else {
+        window.location.assign("/login");
+      }
     } catch (error) {
       console.error("Error closing admin session:", error);
       setLogoutError(

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createEgreso, getMovimientosFinancieros } from "@/lib/db";
 import { CategoriaEgreso } from "@/lib/types";
+import { getOptionalRequestId } from "@/lib/request-id";
 
 const expenseCategories = new Set<CategoriaEgreso>([
   "mantenimiento",
@@ -22,6 +23,10 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
+    const id = getOptionalRequestId(body.id);
+    if (id === null) {
+      return NextResponse.json({ error: "El identificador no es válido." }, { status: 400 });
+    }
     const monto = Number(body.monto);
     const categoria = body.categoria as CategoriaEgreso;
     const concepto = typeof body.concepto === "string" ? body.concepto.trim() : "";
@@ -40,7 +45,7 @@ export async function POST(req: Request) {
       );
     }
     return NextResponse.json(
-      await createEgreso({ categoria, concepto, monto, fecha }),
+      await createEgreso({ id, categoria, concepto, monto, fecha }),
       { status: 201 }
     );
   } catch (error) {
