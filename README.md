@@ -127,6 +127,16 @@ La app Android empaqueta las pantallas del panel para que puedan abrirse sin con
    ```
 5. Compila/ejecuta desde Android Studio con JDK 21. La primera autenticación y la sincronización requieren conexión; después la interfaz y los datos ya descargados quedan disponibles offline.
 
+#### Compilar el APK en GitHub Actions
+
+También puedes compilar sin instalar Android Studio ni el SDK de Android en tu equipo:
+
+1. En GitHub, abre **Settings → Secrets and variables → Actions → Variables** y crea `VITE_API_URL` con el origen HTTPS público del servidor, por ejemplo `https://atelier.example.com`. Esta URL se incluye en el APK y no es un secreto.
+2. Abre **Actions → Compilar APK Android → Run workflow**.
+3. Al terminar el workflow, descarga el artefacto `nodriza-apk`. Contiene `app-debug.apk`, una compilación de prueba que se puede instalar en Android.
+
+El workflow usa un runner de GitHub con Android SDK y genera un APK debug; para publicar en una tienda se debe configurar una compilación release firmada.
+
 La base local usa SQLCipher y su clave se guarda mediante el almacenamiento seguro de Android. El token de sesión también se guarda en el almacenamiento seguro del dispositivo. Los identificadores generados en el móvil se conservan al sincronizar para evitar duplicar altas o cobros si se pierde la respuesta de red. SQLCipher puede implicar requisitos de clasificación/exportación criptográfica al distribuir la app; revísalos antes de publicar el APK.
 
 ### Configurar acceso de administración
